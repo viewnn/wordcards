@@ -2592,6 +2592,47 @@ class VocabApp {
         }
       });
     }
+
+    // ---- 桌面键盘：词库行「悬浮 + 回车」与「查看单词」弹窗回车关闭 ----
+    // 1) 词库页：鼠标悬浮在列表某一行上时，回车 = 点击该行（打开「查看单词」弹窗）。
+    //    用 :hover 现场查鼠标所在行，不额外维护悬浮状态 —— 列表重绘后也不会指向
+    //    已经不在列表里的旧行；搜索框等可编辑控件里的回车照常输入，不抢。
+    // 2) 「查看单词」弹窗打开时：回车 = 点「取消」（关闭弹窗），与取消按钮行为一致；
+    //    其它弹窗 / 添加模式不拦回车。
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.repeat || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      // 2) 有弹窗打开时：只有「查看单词」弹窗把回车当取消；其它弹窗直接返回
+      const activeModal = document.querySelector('.modal-overlay.active');
+      if (activeModal) {
+        if (activeModal.id === 'addWordModal') {
+          const titleEl = document.getElementById('modalTitle');
+          if (titleEl && titleEl.textContent.trim() === '查看单词') {
+            e.preventDefault();
+            this.closeModals();
+          }
+        }
+        return;
+      }
+
+      // 1) 词库页：悬浮行回车 = 打开该行的「查看单词」
+      if (this.currentPage !== 'library') return;
+      const target = e.target;
+      const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+      const editing = (tag === 'input' && !target.readOnly) ||
+        tag === 'textarea' ||
+        Boolean(target && target.isContentEditable);
+      if (editing) return;
+      // 焦点在按钮/链接上时让回车保持「激活该按钮」的默认行为，不抢
+      if (target && target.closest && target.closest('button, a, [role="button"]')) return;
+      const hoveredItem = document.querySelector('#libraryWords .word-item:hover');
+      if (!hoveredItem) return;
+      const id = parseInt(hoveredItem.dataset.id, 10);
+      if (!id) return;
+      e.preventDefault();
+      this.viewWord(id);
+    });
   }
   
   // 更新选中的分类
