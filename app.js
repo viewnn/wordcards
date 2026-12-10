@@ -93,9 +93,10 @@ const ROTATE_PORTRAIT_ICON_SVG =
 // ==================== 练习页参数 ====================
 /**
  * 整条音标全部输入正确后，停留多久自动切换到下一个词（ms）。
- * 留一点时间让用户看到绿色输入框与背面答案，但不要太久影响连续练习。
+ * 答对后翻到背面会直接取消本次自动切换，翻回正面才重新计时，两个场景共用这个延时。
+ * 取 1.5 秒：够看清绿框与翻一眼答案，又不至于拖慢连续练习；想立刻跳过可按回车。
  */
-const PRACTICE_ADVANCE_DELAY_MS = 900;
+const PRACTICE_ADVANCE_DELAY_MS = 1500;
 
 /**
  * 判定「软键盘已弹出」的最小高度差（px）。
@@ -6400,10 +6401,13 @@ if (selection) {
     const answerEl = document.getElementById('practicePhonetic');
     if (answerEl) {
       // 英语默写题：答案区除拼写外一并给出音标（IPA），答对翻面时能对照发音
-      const ipa = word && this.isEnglishPracticeWord(word)
-        ? String(word.phonetic || '').trim()
-        : '';
-      answerEl.textContent = this._practiceTargets.join(' ') + (ipa ? `  ${ipa}` : '');
+      const english = word && this.isEnglishPracticeWord(word);
+      const ipa = english ? String(word.phonetic || '').trim() : '';
+      // 卡片背面的答案始终显示原音节（含调值）：即使「显示调值」关闭（输入时不用输调值），
+      // 翻面查看时也要能看到调值，方便学习。输入判定仍用归一化后的 _practiceTargets，不受影响；
+      // 英语默写题没有调值概念，保持原口径（小写拼写）
+      const backText = english ? this._practiceTargets.join(' ') : syllables.join(' ');
+      answerEl.textContent = backText + (ipa ? `  ${ipa}` : '');
     }
     return syllables;
   }
